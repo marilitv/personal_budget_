@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Личный бюджет — Финансовый трекер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --ol-50: #F5F4EE;
+  --ol-100: #E8E6D8;
+  --ol-200: #D0CDB8;
+  --ol-400: #8A8A5E;
+  --ol-500: #6B6B3F;
+  --ol-600: #4E4E2B;
+  --ol-700: #3A3A1E;
+  --ol-800: #2A2A14;
+  --ol-900: #1A1A0A;
+
+  --sand-50: #FAFAF5;
+  --sand-100: #F2F0E8;
+  --sand-200: #E4E0D0;
+
+  --sage: #7C8C6B;
+  --sage-light: #A8B89A;
+  --sage-bg: #EFF2EB;
+
+  --terracotta: #C4704A;
+  --terracotta-light: #F0D5C4;
+
+  --gold: #B89040;
+  --gold-light: #F0E4C0;
+
+  --text-primary: #1A1A0A;
+  --text-secondary: #5A5A38;
+  --text-muted: #8A8A6A;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--sand-50);
+  color: var(--text-primary);
+  min-height: 100vh;
+}
+
+/* NAV */
+.topbar {
+  background: var(--ol-800);
+  padding: 0 2rem;
+  display: flex;
+  align-items: center;
+  height: 58px;
+  gap: 2rem;
+}
+.brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  color: var(--ol-100);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.brand span { color: var(--gold); }
+.topnav {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.topnav::-webkit-scrollbar { display: none; }
+.tnav-btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--ol-200);
+  font-size: 13px;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tnav-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.tnav-btn:hover { background: rgba(255,255,255,0.08); color: var(--ol-100); }
+.tnav-btn.active { background: var(--gold); color: var(--ol-900); font-weight: 500; }
+
+/* LAYOUT */
+.main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+.section { display: none; }
+.section.active { display: block; }
+
+/* DASHBOARD HERO */
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+@media (max-width: 720px) { .hero-grid { grid-template-columns: 1fr; } }
+
+.health-card {
+  background: var(--ol-700);
+  border-radius: var(--radius-xl);
+  padding: 2rem 2.25rem;
+  position: relative;
+  overflow: hidden;
+}
+.health-card::before {
+  content: '';
+  position: absolute;
+  top: -40px; right: -40px;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: rgba(184,144,64,0.12);
+}
+.health-card::after {
+  content: '';
+  position: absolute;
+  bottom: -60px; left: 40%;
+  width: 280px; height: 280px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.04);
+}
+.health-label { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ol-200); margin-bottom: 0.5rem; }
+.health-score { font-family: 'Playfair Display', serif; font-size: 72px; font-weight: 600; line-height: 1; color: var(--gold); margin-bottom: 0.25rem; position: relative; z-index: 1; }
+.health-title { font-size: 18px; font-weight: 500; color: var(--ol-100); margin-bottom: 1rem; }
+.health-bar { height: 6px; background: rgba(255,255,255,0.15); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+.health-bar-fill { height: 100%; border-radius: 3px; background: var(--gold); transition: width 0.8s ease; }
+.health-stats { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.hstat { }
+.hstat-val { font-size: 20px; font-weight: 500; color: var(--ol-100); }
+.hstat-lab { font-size: 11px; color: var(--ol-400); margin-top: 2px; }
+
+.side-metrics { display: flex; flex-direction: column; gap: 1.25rem; }
+.metric-card {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--ol-100);
+  flex: 1;
+}
+.mc-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+.mc-val { font-size: 26px; font-weight: 500; }
+.mc-val.green { color: var(--sage); }
+.mc-val.red { color: var(--terracotta); }
+.mc-val.gold { color: var(--gold); }
+.mc-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+/* METRIC ROW */
+.metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.mrow-card {
+  background: #fff;
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--ol-100);
+}
+.mrow-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); margin-bottom: 5px; }
+.mrow-val { font-size: 22px; font-weight: 500; }
+
+/* SECTION GRID */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+@media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+.panel {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  border: 1px solid var(--ol-100);
+}
+.panel-title {
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-title svg { width: 16px; height: 16px; stroke: var(--ol-400); fill: none; stroke-width: 1.7; }
+
+/* TIPS */
+.tip-card {
+  background: var(--sage-bg);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--ol-600);
+  border-left: 3px solid var(--sage);
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.tip-card svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; stroke: var(--sage); fill: none; stroke-width: 1.7; }
+.tip-warn { background: var(--terracotta-light); border-left-color: var(--terracotta); color: #6B2E18; }
+.tip-warn svg { stroke: var(--terracotta); }
+.tip-gold { background: var(--gold-light); border-left-color: var(--gold); color: #6B4A18; }
+.tip-gold svg { stroke: var(--gold); }
+
+/* TABLE */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--ol-100); font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); font-weight: 500; }
+td { padding: 10px 10px; border-bottom: 1px solid var(--sand-100); color: var(--text-primary); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--sand-50); }
+
+/* FORM */
+.add-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--sand-200); }
+input[type=text], input[type=number], select {
+  border: 1px solid var(--ol-200);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 13px;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--text-primary);
+  background: var(--sand-50);
+  outline: none;
+  transition: border-color 0.15s;
+}
+input:focus, select:focus { border-color: var(--ol-400); background: #fff; }
+input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--ol-500); cursor: pointer; }
+
+.btn-add {
+  padding: 7px 14px;
+  background: var(--ol-600);
+  color: var(--ol-100);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.15s;
+}
+.btn-add:hover { background: var(--ol-700); }
+.btn-add svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+.btn-del {
+  padding: 4px 7px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  transition: all 0.15s;
+}
+.btn-del:hover { color: var(--terracotta); background: var(--terracotta-light); }
+
+/* TOTAL BAR */
+.total-bar {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--ol-50);
+  border-radius: var(--radius-sm);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid var(--ol-100);
+}
+.total-bar span:first-child { font-size: 12px; color: var(--text-muted); }
+.total-bar span:last-child { font-size: 20px; font-weight: 500; }
+
+/* BADGE */
+.badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.badge-olive { background: var(--ol-100); color: var(--ol-700); }
+.badge-sage { background: var(--sage-bg); color: #3A5030; }
+.badge-gold { background: var(--gold-light); color: #5A4010; }
+.badge-terra { background: var(--terracotta-light); color: #6B2E18; }
+
+/* PROGRESS */
+.prog-wrap { margin-bottom: 14px; }
+.prog-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+.prog-name { font-weight: 500; color: var(--text-primary); }
+.prog-pct { font-weight: 500; }
+.prog-track { height: 8px; background: var(--ol-100); border-radius: 4px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+.prog-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+/* LOAN CARD */
+.loan-item {
+  border: 1px solid var(--ol-100);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+.loan-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.loan-name { font-size: 15px; font-weight: 500; }
+.loan-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+.loan-amount { font-size: 22px; font-weight: 500; color: var(--terracotta); text-align: right; }
+.loan-term { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.loan-extra { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+
+/* SIM */
+.sim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+.sim-item {
+  border: 1px solid var(--ol-100);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  background: #fff;
+  transition: border-color 0.2s;
+}
+.sim-item.best { border-color: var(--sage); background: var(--sage-bg); }
+.sim-item-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+.sim-payment { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+.sim-term { font-size: 20px; font-weight: 500; color: var(--text-primary); }
+.sim-overpay { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.sim-saving { font-size: 12px; color: var(--sage); margin-top: 4px; font-weight: 500; }
+
+/* CHART */
+.chart-container { position: relative; width: 100%; height: 220px; }
+
+/* PAGE TITLE */
+.page-header { margin-bottom: 1.75rem; }
+.page-header h1 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 600; color: var(--ol-800); margin-bottom: 4px; }
+.page-header p { font-size: 14px; color: var(--text-muted); }
+
+/* MONTH BADGE */
+.month-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--ol-100);
+  color: var(--ol-700);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: 12px;
+  vertical-align: middle;
+}
+
+/* SECTION FULL PANEL */
+.full-panel {
+  background: #fff;
+  border-radius: var(--radius-xl);
+  padding: 2rem;
+  border: 1px solid var(--ol-100);
+  margin-bottom: 1.5rem;
+}
+.fp-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ol-800);
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--sand-200);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fp-title svg { width: 20px; height: 20px; stroke: var(--gold); fill: none; stroke-width: 1.7; }
+
+/* DIVIDER */
+hr.div { border: none; border-top: 1px solid var(--sand-200); margin: 1.25rem 0; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--ol-200); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">Бюджет <span>·</span> Трекер</div>
+  <nav class="topnav" id="topnav">
+    <button class="tnav-btn active" onclick="showTab('dashboard',this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Дашборд
+    </button>
+    <button class="tnav-btn" onclick="showTab('income',this)">
+      <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      Доходы
+    </button>
+    <button class="tnav-btn" onclick="showTab('expenses',this)">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      Расходы
+    </button>
+    <button class="tnav-btn" onclick="showTab('loans',this)">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      Кредиты
+    </button>
+    <button class="tnav-btn" onclick="showTab('savings',this)">
+      <svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/></svg>
+      Накопления
+    </button>
+    <button class="tnav-btn" onclick="showTab('simulator',this)">
+      <svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+      Симулятор
+    </button>
+  </nav>
+</div>
+
+<main class="main">
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="section active">
+  <div class="page-header">
+    <h1>Финансовый дашборд <span class="month-tag">Май 2026</span></h1>
+    <p>Обзор бюджета, кредитов и накоплений в реальном времени</p>
+  </div>
+
+  <div class="hero-grid">
+    <div class="health-card">
+      <div class="health-label">Индекс финансового здоровья</div>
+      <div class="health-score" id="d-score">78</div>
+      <div class="health-title" id="d-title">Хорошее состояние</div>
+      <div class="health-bar"><div class="health-bar-fill" id="d-bar" style="width:78%"></div></div>
+      <div class="health-stats" id="d-stats"></div>
+    </div>
+    <div class="side-metrics" id="side-metrics"></div>
+  </div>
+
+  <div class="metrics-row" id="metrics-row"></div>
+
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-title">
+        <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+        Расходы по категориям
+      </div>
+      <div class="chart-container"><canvas id="doughChart" role="img" aria-label="Расходы по категориям"></canvas></div>
+      <div id="chart-legend" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">
+        <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Прогресс целей накопления
+      </div>
+      <div id="d-savings-progress"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:0">
+    <div class="panel-title">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Аналитика и рекомендации
+    </div>
+    <div id="d-recs"></div>
+  </div>
+</div>
+
+<!-- INCOME -->
+<div id="tab-income" class="section">
+  <div class="page-header"><h1>Доходы</h1><p>Все источники поступлений</p></div>
+  <div class="full-panel">
+    <div class="fp-title">
+      <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      Источники дохода
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Источник</th><th>Сумма</th><th>Дата</th><th></th></tr></thead>
+        <tbody id="income-body"></tbody>
+      </table>
+    </div>
+    <div class="add-row">
+      <input type="text" id="inc-name" placeholder="Источник" style="width:170px">
+      <input type="number" id="inc-sum" placeholder="Сумма ₽" style="width:120px">
+      <input type="text" id="inc-date" placeholder="01.05" style="width:90px">
+      <button class="btn-add" onclick="addIncome()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Добавить
+      </button>
+    </div>
+    <div class="total-bar">
+      <span>Итого доходов</span>
+      <span style="color:var(--sage);font-weight:500;" id="inc-total-d">0 ₽</span>
+    </div>
+  </div>
+</div>
+
+<!-- EXPENSES -->
+<div id="tab-expenses" class="section">
+  <div class="page-header"><h1>Расходы</h1><p>Учёт и контроль затрат по категориям</p></div>
+  <div class="full-panel">
+    <div class="fp-title">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      Все расходы
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Описание</th><th>Категория</th><th>Сумма</th><th>Подтверждён</th><th></th></tr></thead>
+        <tbody id="expense-body"></tbody>
+      </table>
+    </div>
+    <div id="cat-badges" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+    <div class="add-row">
+      <input type="text" id="exp-name" placeholder="Описание" style="width:160px">
+      <select id="exp-cat" style="width:140px;">
+        <option>Жильё</option><option>Еда</option><option>Транспорт</option>
+        <option>Подписки</option><option>Личные</option><option>Импульсивные</option><option>Другое</option>
+      </select>
+      <input type="number" id="exp-sum" placeholder="Сумма ₽" style="width:110px">
+      <button class="btn-add" onclick="addExpense()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Добавить
+      </button>
+    </div>
+    <div class="total-bar">
+      <span>Итого расходов (подтверждённые)</span>
+      <span style="color:var(--terracotta);font-weight:500;" id="exp-total-d">0 ₽</span>
+    </div>
+  </div>
+</div>
+
+<!-- LOANS -->
+<div id="tab-loans" class="section">
+  <div class="page-header"><h1>Кредиты</h1><p>Управление долговой нагрузкой</p></div>
+  <div class="full-panel">
+    <div class="fp-title">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      Мои кредиты
+    </div>
+    <div id="loans-list"></div>
+    <hr class="div">
+    <div style="font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:12px;">Добавить кредит</div>
+    <div class="add-row" style="border-top:none;padding-top:0;margin-top:0;">
+      <input type="text" id="ln-name" placeholder="Название" style="width:150px">
+      <input type="number" id="ln-total" placeholder="Сумма долга ₽" style="width:140px">
+      <input type="number" id="ln-rate" placeholder="Ставка % год" style="width:120px">
+      <input type="number" id="ln-payment" placeholder="Платёж/мес ₽" style="width:130px">
+      <button class="btn-add" onclick="addLoan()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Добавить
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SAVINGS -->
+<div id="tab-savings" class="section">
+  <div class="page-header"><h1>Накопления</h1><p>Цели и прогресс</p></div>
+  <div class="full-panel">
+    <div class="fp-title">
+      <svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/></svg>
+      Мои цели
+    </div>
+    <div id="savings-list"></div>
+    <hr class="div">
+    <div style="font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:12px;">Добавить цель</div>
+    <div class="add-row" style="border-top:none;padding-top:0;margin-top:0;">
+      <input type="text" id="sv-name" placeholder="Название цели" style="width:170px">
+      <input type="number" id="sv-target" placeholder="Цель ₽" style="width:120px">
+      <input type="number" id="sv-current" placeholder="Уже есть ₽" style="width:120px">
+      <button class="btn-add" onclick="addSaving()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Добавить
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SIMULATOR -->
+<div id="tab-simulator" class="section">
+  <div class="page-header"><h1>Симулятор погашения</h1><p>Сравните сценарии и выберите оптимальную стратегию</p></div>
+  <div class="full-panel">
+    <div class="fp-title">
+      <svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+      Параметры симуляции
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:1.5rem;">
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:5px;">Кредит</div>
+        <select id="sim-loan-sel" onchange="syncSimFromLoan()" style="width:220px;"></select>
+      </div>
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:5px;">Остаток долга ₽</div>
+        <input type="number" id="sim-bal" value="500000" style="width:140px;" oninput="runSim()">
+      </div>
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:5px;">Ставка % год</div>
+        <input type="number" id="sim-rate" value="18" style="width:110px;" oninput="runSim()">
+      </div>
+      <div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:5px;">Платёж/мес ₽</div>
+        <input type="number" id="sim-pay" value="15000" style="width:130px;" oninput="runSim()">
+      </div>
+    </div>
+    <div class="sim-grid" id="sim-results"></div>
+    <div id="sim-tip-block"></div>
+    <hr class="div">
+    <div style="font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:1rem;">График погашения по сценарию +30%</div>
+    <div class="chart-container" style="height:240px;"><canvas id="simChart" role="img" aria-label="График погашения остатка долга"></canvas></div>
+  </div>
+</div>
+
+</main>
+
+<style>
+.edit-row td { background: #FAFAF5 !important; }
+.edit-row input, .edit-row select {
+  width: 100%; font-size: 13px; padding: 4px 7px;
+  border: 1px solid var(--ol-400); border-radius: 6px;
+  background: #fff; color: var(--text-primary); font-family: 'DM Sans', sans-serif;
+}
+.btn-edit {
+  padding: 4px 7px; background: none; border: none; border-radius: 6px;
+  cursor: pointer; color: var(--text-muted); font-size: 13px; line-height: 1; transition: all .15s;
+}
+.btn-edit:hover { color: var(--ol-500); background: var(--ol-100); }
+.btn-save {
+  padding: 4px 10px; background: var(--ol-600); color: var(--ol-100);
+  border: none; border-radius: 6px; font-size: 12px; font-family: 'DM Sans', sans-serif;
+  cursor: pointer; transition: background .15s;
+}
+.btn-save:hover { background: var(--ol-700); }
+.saved-toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+  background: var(--ol-700); color: var(--ol-100); padding: 10px 18px;
+  border-radius: 10px; font-size: 13px; font-family: 'DM Sans', sans-serif;
+  opacity: 0; transform: translateY(8px); transition: all .25s; pointer-events: none;
+}
+.saved-toast.show { opacity: 1; transform: translateY(0); }
+</style>
+<div class="saved-toast" id="toast">Сохранено</div>
+
+<script>
+const STORAGE_KEY = 'budget_olive_v1';
+
+const DEFAULT_DATA = {
+  income: [
+    {name:'Зарплата',sum:85000,date:'05.05'},
+    {name:'Фриланс',sum:20000,date:'10.05'}
+  ],
+  expenses: [
+    {name:'Аренда квартиры',cat:'Жильё',sum:30000,confirmed:true},
+    {name:'Продукты',cat:'Еда',sum:12000,confirmed:true},
+    {name:'Метро + такси',cat:'Транспорт',sum:4500,confirmed:true},
+    {name:'Spotify, Netflix',cat:'Подписки',sum:1200,confirmed:true},
+    {name:'Одежда',cat:'Личные',sum:8000,confirmed:false},
+    {name:'Кафе с друзьями',cat:'Импульсивные',sum:3500,confirmed:true}
+  ],
+  loans: [
+    {name:'Потребительский кредит',total:350000,rate:22,payment:12000},
+    {name:'Кредитная карта',total:85000,rate:28,payment:5000}
+  ],
+  savings: [
+    {name:'Отпуск',target:80000,current:32000},
+    {name:'Подушка безопасности',target:200000,current:45000}
+  ]
+};
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      return {
+        income: d.income || DEFAULT_DATA.income,
+        expenses: d.expenses || DEFAULT_DATA.expenses,
+        loans: d.loans || DEFAULT_DATA.loans,
+        savings: d.savings || DEFAULT_DATA.savings
+      };
+    }
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({income, expenses, loans, savings}));
+    showToast();
+  } catch(e) {}
+}
+
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+const _d = loadData();
+let income = _d.income;
+let expenses = _d.expenses;
+let loans = _d.loans;
+let savings = _d.savings;
+
+let dChart = null, sChart = null;
+
+const OL_COLORS = ['#6B6B3F','#8A8A5E','#7C8C6B','#A8B89A','#B89040','#C4704A','#D0CDB8','#4E4E2B'];
+
+function fmt(n){ return Math.round(n).toLocaleString('ru-RU') + ' ₽'; }
+function pct(a,b){ return b>0 ? Math.round(a/b*100) : 0; }
+
+function totalIncome(){ return income.reduce((s,r)=>s+r.sum,0); }
+function totalExpConf(){ return expenses.filter(e=>e.confirmed).reduce((s,e)=>s+e.sum,0); }
+function totalLoans(){ return loans.reduce((s,l)=>s+l.total,0); }
+function loanPayments(){ return loans.reduce((s,l)=>s+l.payment,0); }
+function balance(){ return totalIncome()-totalExpConf()-loanPayments(); }
+
+function calcMonths(bal,rate,pay){
+  if(pay<=0) return Infinity;
+  const mr=rate/100/12;
+  if(mr===0) return Math.ceil(bal/pay);
+  if(pay<=bal*mr) return Infinity;
+  return Math.ceil(Math.log(pay/(pay-bal*mr))/Math.log(1+mr));
+}
+function calcOverpay(bal,rate,months){
+  const mr=rate/100/12;
+  if(mr===0) return 0;
+  const total=bal*mr*Math.pow(1+mr,months)/(Math.pow(1+mr,months)-1)*months;
+  return Math.max(0,total-bal);
+}
+
+function showTab(t, btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tnav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  btn.classList.add('active');
+  if(t==='dashboard') renderDashboard();
+  if(t==='income') renderIncome();
+  if(t==='expenses') renderExpenses();
+  if(t==='loans') renderLoans();
+  if(t==='savings') renderSavings();
+  if(t==='simulator'){ buildSimSelector(); runSim(); }
+}
+
+function renderDashboard(){
+  const ti=totalIncome(), te=totalExpConf(), bal=balance();
+  const savRate=ti>0?Math.round((Math.max(0,bal)/ti)*100):0;
+  let score=100;
+  if(bal<0) score-=40; else if(bal<ti*0.1) score-=20;
+  if(totalLoans()>ti*12) score-=20;
+  if(savRate<10) score-=15;
+  expenses.filter(e=>e.cat==='Импульсивные').forEach(()=>score-=5);
+  score=Math.max(0,Math.min(100,score));
+
+  document.getElementById('d-score').textContent=score;
+  document.getElementById('d-bar').style.width=score+'%';
+  const titles={90:'Отличное состояние',70:'Хорошее состояние',40:'Требует внимания',0:'Критическое состояние'};
+  const tkeys=Object.keys(titles).map(Number).sort((a,b)=>b-a);
+  document.getElementById('d-title').textContent=titles[tkeys.find(k=>score>=k)];
+
+  document.getElementById('d-stats').innerHTML=`
+    <div class="hstat"><div class="hstat-val">${fmt(ti)}</div><div class="hstat-lab">Доходы</div></div>
+    <div class="hstat"><div class="hstat-val">${fmt(te)}</div><div class="hstat-lab">Расходы</div></div>
+    <div class="hstat"><div class="hstat-val">${savRate}%</div><div class="hstat-lab">Норма сбережений</div></div>`;
+
+  document.getElementById('side-metrics').innerHTML=`
+    <div class="metric-card"><div class="mc-label">Остаток</div><div class="mc-val ${bal>=0?'green':'red'}">${fmt(bal)}</div><div class="mc-sub">${bal>=0?'Свободные средства':'Дефицит бюджета'}</div></div>
+    <div class="metric-card"><div class="mc-label">Долг всего</div><div class="mc-val gold">${fmt(totalLoans())}</div><div class="mc-sub">Ежемес. платёж: ${fmt(loanPayments())}</div></div>`;
+
+  const cats={};
+  expenses.filter(e=>e.confirmed).forEach(e=>{cats[e.cat]=(cats[e.cat]||0)+e.sum;});
+  const labels=Object.keys(cats), vals=labels.map(c=>cats[c]);
+  if(dChart) dChart.destroy();
+  dChart=new Chart(document.getElementById('doughChart'),{
+    type:'doughnut',
+    data:{labels,datasets:[{data:vals,backgroundColor:OL_COLORS.slice(0,labels.length),borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)}}}}
+  });
+  document.getElementById('chart-legend').innerHTML=labels.map((l,i)=>`<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-secondary);"><span style="width:10px;height:10px;border-radius:2px;background:${OL_COLORS[i]};display:inline-block;"></span>${l}: ${fmt(vals[i])}</span>`).join('');
+
+  document.getElementById('d-savings-progress').innerHTML=savings.map(s=>{
+    const p=Math.min(100,Math.round(s.current/s.target*100));
+    const col=p>=100?'#7C8C6B':p>=50?'#B89040':'#C4704A';
+    return `<div class="prog-wrap"><div class="prog-head"><span class="prog-name">${s.name}</span><span class="prog-pct" style="color:${col}">${p}%</span></div><div class="prog-track"><div class="prog-fill" style="width:${p}%;background:${col};"></div></div><div class="prog-sub">${fmt(s.current)} из ${fmt(s.target)}</div></div>`;
+  }).join('') || '<p style="font-size:13px;color:var(--text-muted);">Нет целей</p>';
+
+  const recs=[];
+  const imp=expenses.filter(e=>e.cat==='Импульсивные'&&e.confirmed).reduce((s,e)=>s+e.sum,0);
+  if(imp>0) recs.push(`<div class="tip-card tip-gold"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>Импульсивные расходы: <strong>${fmt(imp)}</strong>. Сократите на 50% → направьте на досрочное погашение кредита.</div>`);
+  if(bal<0) recs.push(`<div class="tip-card tip-warn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Расходы превышают доходы на <strong>${fmt(Math.abs(bal))}</strong>. Немедленно сократите необязательные статьи.</div>`);
+  if(savRate<20&&bal>=0) recs.push(`<div class="tip-card"><svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/></svg>Норма сбережений ${savRate}% — цель 20%. Потенциал роста: <strong>${fmt(ti*0.2-(bal))}</strong>/мес.</div>`);
+  if(loans.length>0){
+    const worst=loans.sort((a,b)=>b.rate-a.rate)[0];
+    recs.push(`<div class="tip-card"><svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Метод «снежного кома»: закрывайте сначала <strong>${worst.name}</strong> (${worst.rate}%) — максимальная экономия на процентах.</div>`);
+  }
+  document.getElementById('d-recs').innerHTML=recs.join('')||'<p style="font-size:13px;color:var(--sage);">Все показатели в норме. Отличная работа!</p>';
+}
+
+function renderIncome(editIdx=-1){
+  document.getElementById('income-body').innerHTML=income.map((r,i)=>{
+    if(i===editIdx) return `<tr class="edit-row">
+      <td><input id="ei-name-${i}" value="${r.name}"></td>
+      <td><input id="ei-sum-${i}" type="number" value="${r.sum}" style="width:110px"></td>
+      <td><input id="ei-date-${i}" value="${r.date}" style="width:80px"></td>
+      <td style="display:flex;gap:5px;align-items:center;">
+        <button class="btn-save" onclick="saveIncomeEdit(${i})">Сохранить</button>
+        <button class="btn-del" onclick="renderIncome()">×</button>
+      </td>
+    </tr>`;
+    return `<tr>
+      <td>${r.name}</td>
+      <td style="font-weight:500;color:var(--sage);">${fmt(r.sum)}</td>
+      <td style="color:var(--text-muted);">${r.date}</td>
+      <td style="display:flex;gap:4px;">
+        <button class="btn-edit" onclick="renderIncome(${i})" title="Редактировать">✎</button>
+        <button class="btn-del" onclick="income.splice(${i},1);saveData();renderIncome()">×</button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('inc-total-d').textContent=fmt(totalIncome());
+}
+function saveIncomeEdit(i){
+  const n=document.getElementById('ei-name-'+i).value.trim();
+  const s=parseFloat(document.getElementById('ei-sum-'+i).value);
+  const d=document.getElementById('ei-date-'+i).value.trim();
+  if(!n||!s) return;
+  income[i]={name:n,sum:s,date:d||'—'};
+  saveData(); renderIncome();
+}
+function addIncome(){
+  const n=document.getElementById('inc-name').value.trim(),s=parseFloat(document.getElementById('inc-sum').value),d=document.getElementById('inc-date').value.trim();
+  if(!n||!s) return;
+  income.push({name:n,sum:s,date:d||'—'});
+  ['inc-name','inc-sum','inc-date'].forEach(id=>document.getElementById(id).value='');
+  saveData(); renderIncome();
+}
+
+function renderExpenses(editIdx=-1){
+  const cats_opts=['Жильё','Еда','Транспорт','Подписки','Личные','Импульсивные','Другое'];
+  document.getElementById('expense-body').innerHTML=expenses.map((e,i)=>{
+    if(i===editIdx){
+      const catOpts=cats_opts.map(c=>`<option${c===e.cat?' selected':''}>${c}</option>`).join('');
+      return `<tr class="edit-row">
+        <td><input id="ee-name-${i}" value="${e.name}"></td>
+        <td><select id="ee-cat-${i}" style="width:130px">${catOpts}</select></td>
+        <td><input id="ee-sum-${i}" type="number" value="${e.sum}" style="width:100px"></td>
+        <td style="text-align:center;"><input type="checkbox" id="ee-conf-${i}" ${e.confirmed?'checked':''}></td>
+        <td style="display:flex;gap:5px;align-items:center;">
+          <button class="btn-save" onclick="saveExpenseEdit(${i})">Сохранить</button>
+          <button class="btn-del" onclick="renderExpenses()">×</button>
+        </td>
+      </tr>`;
+    }
+    return `<tr>
+      <td>${e.name}</td>
+      <td><span class="badge badge-olive">${e.cat}</span></td>
+      <td style="font-weight:500;">${fmt(e.sum)}</td>
+      <td style="text-align:center;"><input type="checkbox" ${e.confirmed?'checked':''} onchange="expenses[${i}].confirmed=this.checked;saveData();renderExpenses()"></td>
+      <td style="display:flex;gap:4px;">
+        <button class="btn-edit" onclick="renderExpenses(${i})" title="Редактировать">✎</button>
+        <button class="btn-del" onclick="expenses.splice(${i},1);saveData();renderExpenses()">×</button>
+      </td>
+    </tr>`;
+  }).join('');
+  const cats={};
+  expenses.forEach(e=>{cats[e.cat]=(cats[e.cat]||0)+e.sum;});
+  document.getElementById('cat-badges').innerHTML=Object.entries(cats).map(([c,v])=>`<span class="badge badge-sage">${c}: ${fmt(v)}</span>`).join('');
+  document.getElementById('exp-total-d').textContent=fmt(totalExpConf());
+}
+function saveExpenseEdit(i){
+  const n=document.getElementById('ee-name-'+i).value.trim();
+  const c=document.getElementById('ee-cat-'+i).value;
+  const s=parseFloat(document.getElementById('ee-sum-'+i).value);
+  const conf=document.getElementById('ee-conf-'+i).checked;
+  if(!n||!s) return;
+  expenses[i]={name:n,cat:c,sum:s,confirmed:conf};
+  saveData(); renderExpenses();
+}
+function addExpense(){
+  const n=document.getElementById('exp-name').value.trim(),c=document.getElementById('exp-cat').value,s=parseFloat(document.getElementById('exp-sum').value);
+  if(!n||!s) return;
+  expenses.push({name:n,cat:c,sum:s,confirmed:false});
+  ['exp-name','exp-sum'].forEach(id=>document.getElementById(id).value='');
+  saveData(); renderExpenses();
+}
+
+function renderLoans(editIdx=-1){
+  document.getElementById('loans-list').innerHTML=loans.map((l,i)=>{
+    const m=calcMonths(l.total,l.rate,l.payment);
+    const y=m<Infinity?Math.floor(m/12):'∞', mo=m<Infinity?m%12:'';
+    if(i===editIdx) return `<div class="loan-item edit-row" style="background:var(--sand-50);">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">Название</div><input id="el-name-${i}" value="${l.name}" style="width:100%"></div>
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">Остаток долга ₽</div><input id="el-total-${i}" type="number" value="${l.total}" style="width:100%"></div>
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">Ставка % год</div><input id="el-rate-${i}" type="number" value="${l.rate}" style="width:100%"></div>
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">Платёж/мес ₽</div><input id="el-pay-${i}" type="number" value="${l.payment}" style="width:100%"></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-save" onclick="saveLoanEdit(${i})">Сохранить</button>
+        <button class="btn-del" onclick="renderLoans()">Отмена</button>
+      </div>
+    </div>`;
+    return `<div class="loan-item">
+      <div class="loan-head">
+        <div><div class="loan-name">${l.name}</div><div class="loan-meta">Ставка: ${l.rate}% год · Платёж: ${fmt(l.payment)}/мес</div></div>
+        <div style="text-align:right;"><div class="loan-amount">${fmt(l.total)}</div><div class="loan-term">Срок: ${m<Infinity?y+'г '+mo+'м':'не закрыть'}</div></div>
+      </div>
+      <div class="prog-track" style="height:6px;"><div class="prog-fill" style="width:${Math.min(90,Math.round((1-l.total/500000)*100))}%;background:var(--terracotta);"></div></div>
+      <div class="loan-extra">
+        <input type="number" placeholder="Досрочный платёж ₽" style="width:180px;font-size:12px;" id="xp-${i}">
+        <button class="btn-add" style="font-size:12px;" onclick="const v=parseFloat(document.getElementById('xp-${i}').value)||0;if(v>0){loans[${i}].total=Math.max(0,loans[${i}].total-v);saveData();renderLoans();}">
+          <svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+          Списать досрочно
+        </button>
+        <button class="btn-edit" onclick="renderLoans(${i})" title="Редактировать" style="font-size:14px;">✎</button>
+        <button class="btn-del" onclick="loans.splice(${i},1);saveData();renderLoans()">×</button>
+      </div>
+    </div>`;
+  }).join('')||'<p style="font-size:13px;color:var(--sage);">Кредитов нет — отличная позиция!</p>';
+}
+function saveLoanEdit(i){
+  const n=document.getElementById('el-name-'+i).value.trim();
+  const t=parseFloat(document.getElementById('el-total-'+i).value);
+  const r=parseFloat(document.getElementById('el-rate-'+i).value);
+  const p=parseFloat(document.getElementById('el-pay-'+i).value);
+  if(!n||!t||!r||!p) return;
+  loans[i]={name:n,total:t,rate:r,payment:p};
+  saveData(); renderLoans();
+}
+function addLoan(){
+  const n=document.getElementById('ln-name').value.trim(),t=parseFloat(document.getElementById('ln-total').value),r=parseFloat(document.getElementById('ln-rate').value),p=parseFloat(document.getElementById('ln-payment').value);
+  if(!n||!t||!r||!p) return;
+  loans.push({name:n,total:t,rate:r,payment:p});
+  ['ln-name','ln-total','ln-rate','ln-payment'].forEach(id=>document.getElementById(id).value='');
+  saveData(); renderLoans();
+}
+
+function renderSavings(editIdx=-1){
+  document.getElementById('savings-list').innerHTML=savings.map((s,i)=>{
+    const p=Math.min(100,Math.round(s.current/s.target*100));
+    const col=p>=100?'#7C8C6B':p>=50?'#B89040':'#C4704A';
+    if(i===editIdx) return `<div class="loan-item edit-row" style="background:var(--sand-50);">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">Название</div><input id="es-name-${i}" value="${s.name}" style="width:100%"></div>
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">Цель ₽</div><input id="es-target-${i}" type="number" value="${s.target}" style="width:100%"></div>
+        <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">Накоплено ₽</div><input id="es-cur-${i}" type="number" value="${s.current}" style="width:100%"></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-save" onclick="saveSavingEdit(${i})">Сохранить</button>
+        <button class="btn-del" onclick="renderSavings()">Отмена</button>
+      </div>
+    </div>`;
+    return `<div class="loan-item">
+      <div class="loan-head">
+        <div class="loan-name">${s.name}</div>
+        <div style="text-align:right;font-size:20px;font-weight:500;color:${col}">${p}%</div>
+      </div>
+      <div class="prog-track" style="height:10px;"><div class="prog-fill" style="width:${p}%;background:${col};"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-top:5px;"><span>${fmt(s.current)} накоплено</span><span>Цель: ${fmt(s.target)}</span></div>
+      <div class="loan-extra">
+        <input type="number" placeholder="Пополнить ₽" style="width:150px;font-size:12px;" id="sv-add-${i}">
+        <button class="btn-add" style="font-size:12px;" onclick="const v=parseFloat(document.getElementById('sv-add-${i}').value)||0;if(v>0){savings[${i}].current=Math.min(savings[${i}].target,savings[${i}].current+v);saveData();renderSavings();}">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Пополнить
+        </button>
+        <button class="btn-edit" onclick="renderSavings(${i})" title="Редактировать" style="font-size:14px;">✎</button>
+        <button class="btn-del" onclick="savings.splice(${i},1);saveData();renderSavings()">×</button>
+      </div>
+    </div>`;
+  }).join('')||'<p style="font-size:13px;color:var(--text-muted);">Нет целей</p>';
+}
+function saveSavingEdit(i){
+  const n=document.getElementById('es-name-'+i).value.trim();
+  const t=parseFloat(document.getElementById('es-target-'+i).value);
+  const c=parseFloat(document.getElementById('es-cur-'+i).value)||0;
+  if(!n||!t) return;
+  savings[i]={name:n,target:t,current:Math.min(t,c)};
+  saveData(); renderSavings();
+}
+function addSaving(){
+  const n=document.getElementById('sv-name').value.trim(),t=parseFloat(document.getElementById('sv-target').value),c=parseFloat(document.getElementById('sv-current').value)||0;
+  if(!n||!t) return;
+  savings.push({name:n,target:t,current:c});
+  ['sv-name','sv-target','sv-current'].forEach(id=>document.getElementById(id).value='');
+  saveData(); renderSavings();
+}
+
+function buildSimSelector(){
+  const sel=document.getElementById('sim-loan-sel');
+  sel.innerHTML='<option value="">Ввести вручную</option>'+loans.map((l,i)=>`<option value="${i}">${l.name}</option>`).join('');
+}
+function syncSimFromLoan(){
+  const v=document.getElementById('sim-loan-sel').value;
+  if(v!==''){
+    const l=loans[parseInt(v)];
+    document.getElementById('sim-bal').value=l.total;
+    document.getElementById('sim-rate').value=l.rate;
+    document.getElementById('sim-pay').value=l.payment;
+  }
+  runSim();
+}
+
+function runSim(){
+  const bal=parseFloat(document.getElementById('sim-bal').value)||500000;
+  const rate=parseFloat(document.getElementById('sim-rate').value)||18;
+  const pay=parseFloat(document.getElementById('sim-pay').value)||15000;
+  const scenarios=[
+    {label:'Минимальный',mult:1.0,color:'#C4704A'},
+    {label:'+10% досрочно',mult:1.1,color:'#B89040'},
+    {label:'+30% досрочно',mult:1.3,color:'#7C8C6B'},
+    {label:'Агрессивный ×2',mult:2.0,color:'#4E4E2B'}
+  ];
+  const base=calcMonths(bal,rate,Math.round(pay*scenarios[0].mult));
+  const baseOp=base<Infinity?calcOverpay(bal,rate,base):bal;
+
+  document.getElementById('sim-results').innerHTML=scenarios.map((sc,i)=>{
+    const p=Math.round(pay*sc.mult);
+    const m=calcMonths(bal,rate,p);
+    const op=m<Infinity?calcOverpay(bal,rate,m):null;
+    const saved=base<Infinity&&m<Infinity?base-m:0;
+    const savedM=op!==null?Math.round(baseOp-op):0;
+    const y=m<Infinity?Math.floor(m/12):'∞', mo=m<Infinity?m%12:'';
+    return `<div class="sim-item${i===2?' best':''}">
+      <div class="sim-item-label" style="color:${sc.color};">${sc.label}</div>
+      <div class="sim-payment">${fmt(p)}/мес</div>
+      <div class="sim-term">${m<Infinity?y+'г '+mo+'м':'∞'}</div>
+      <div class="sim-overpay">Переплата: ${op!==null?fmt(op):'n/a'}</div>
+      ${saved>0?`<div class="sim-saving">Экономия: ${Math.floor(saved/12)}г ${saved%12}м · ${fmt(savedM)}</div>`:''}
+    </div>`;
+  }).join('');
+
+  document.getElementById('sim-tip-block').innerHTML=`<div class="tip-card tip-gold"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>Сценарий +30% выделен зелёным — оптимальный баланс скорости погашения и комфортной нагрузки. Используйте метод «Avalanche»: гасите сначала кредит с наибольшей ставкой.</div>`;
+
+  const labels30=[], data30=[];
+  const p30=Math.round(pay*1.3), mr=rate/100/12;
+  let b=bal;
+  for(let mo=0;mo<=Math.min(60,calcMonths(bal,rate,p30));mo++){
+    labels30.push('М'+mo);
+    data30.push(Math.round(Math.max(0,b)));
+    b=b*(1+mr)-p30;
+  }
+  if(sChart) sChart.destroy();
+  sChart=new Chart(document.getElementById('simChart'),{
+    type:'line',
+    data:{labels:labels30,datasets:[{label:'Остаток долга',data:data30,borderColor:'#7C8C6B',backgroundColor:'rgba(124,140,107,0.12)',tension:0.4,borderWidth:2,pointRadius:0,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>(v/1000).toFixed(0)+'k ₽'},grid:{color:'rgba(139,139,94,0.1)'}},x:{grid:{display:false},ticks:{maxTicksLimit:12}}}}
+  });
+}
+
+renderDashboard();
+renderIncome();
+renderExpenses();
+renderLoans();
+renderSavings();
+buildSimSelector();
+</script>
+</body>
+</html>
